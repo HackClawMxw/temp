@@ -1,0 +1,40 @@
+version: "3.8"
+services:
+  turboquant:
+    build: .
+    container_name: turboquant
+    # Interactive mode (run_tq_server.py)
+    command: >
+      --model /models/Qwen3.5-27B
+      --tensor-parallel-size 4
+      --gpu-memory-utilization 0.90
+      --max-model-len 131072
+      --key-bits 3 --value-bits 2
+      --tq-mode active
+    shm_size: "32gb"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      stack:
+        soft: 67108864
+        hard: 67108864
+    volumes:
+      - /path/to/models:/models:ro
+      - hf-cache:/root/.cache/huggingface
+    ports:
+      - "8000:8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    environment:
+      - CUDA_VISIBLE_DEVICES=0,1,2,3
+      - VLLM_ENABLE_V1_MULTIPROCESSING=0
+      - TOKENIZERS_PARALLELISM=false
+
+volumes:
+  hf-cache:
